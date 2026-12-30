@@ -1,3 +1,4 @@
+require("dotenv").config({ quiet: true });
 const jwt = require("jsonwebtoken");
 const { authenticateUser } = require("../../src/middlewares/auth.middleware");
 
@@ -79,5 +80,99 @@ describe("auth middleware", () => {
       message: "Invalid or expired token",
     });
     expect(next).not.toHaveBeenCalled();
+  });
+
+  test("Should return 401 when user sends an expired JWT token", () => {
+    const expiredToken = jwt.sign(
+      { id: 1, email: "john@gmail.com" },
+      process.env.JWT_SECRET,
+      { expiresIn: "-1s" },
+    );
+
+    req = {
+      headers: {
+        authorization: `Bearer ${expiredToken}`,
+      },
+    };
+
+    authenticateUser(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Invalid or expired token",
+    });
+  });
+
+  test("Should return 401 when user sends a malformed JWT token", () => {
+    req = {
+      headers: {
+        authorization: "Bearer invalid-token",
+      },
+    };
+
+    authenticateUser(req, res, next);
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Invalid or expired token",
+    });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  test("Should return 401 when user sends an token with incorrect jwt signature", () => {
+    const token = jwt.sign({ id: 1, email: "john@gmail.com" }, "Secret-B");
+
+    req = {
+      headers: {
+        authorization: `Bearer ${token}`,
+      },
+    };
+
+    authenticateUser(req, res, next);
+
+    expect(next).not.toHaveBeenCalled();
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(res.json).toHaveBeenCalledWith({
+      message: "Invalid or expired token",
+    });
+  });
+
+  test("Should return 401 when JWT secret is missing", () => {
+    // Arrange: Save the original secret
+    const originalSecret = process.env.JWT_SECRET;
+
+    // Generate a valid token using a different secret
+    const token = jwt.sign({ id: 1, email: "john@gmail.com" }, "test-secret");
+
+    // Remove JWT_SECRET temporarily
+    delete process.env.JWT_SECRET;
+
+    req = {
+      headers: {
+        authorization: `Bearer ${token}`,
+      },
+    };
+
+    try {
+      // Act
+      authenticateUser(req, res, next);
+
+      // Assert
+      expect(next).not.toHaveBeenCalled();
+
+      expect(res.status).toHaveBeenCalledWith(401);
+
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Invalid or expired token",
+      });
+    } finally {
+      // Restore the original environment variable
+      if (originalSecret === undefined) {
+        delete process.env.JWT_SECRET;
+      } else {
+        process.env.JWT_SECRET = originalSecret;
+      }
+    }
   });
 });

@@ -7,4 +7,6 @@ app.use(express.json());
 
 app.use("/users", router);
 
+app.use(errorHandler);
+
 module.exports = app;

@@ -8,6 +8,7 @@ const {
   updatePartial,
   deleteById,
 } = require("../repositories/user.repository");
+const AppError = require("../utils/AppError");
 
 const getAllUsers = () => {
   const users = findAll();
@@ -145,6 +146,11 @@ const deleteUser = (id) => {
 
   return isDeleted;
 }
+
+const getUser = async (id) => {
+  throw new AppError("User not found", 404);
+};
+
 module.exports = {
   getAllUsers,
   getUserById,
@@ -152,4 +158,5 @@ module.exports = {
   updateUser,
   updateUserPartial,
   deleteUser,
+  getUser
 };

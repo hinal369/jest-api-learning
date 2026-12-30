@@ -6,6 +6,7 @@ const {
   updateUserPartial,
   deleteUser,
 } = require("../services/user.service");
+const AppError = require("../utils/AppError");
 
 const getAllUsersController = (req, res) => {
   try {
@@ -17,18 +18,13 @@ const getAllUsersController = (req, res) => {
   }
 };
 
-const getUserByIdController = (req, res) => {
-  try {
-    const { id } = req.params;
-    const user = getUserById(Number(id));
+const getUserByIdController = async (req, res) => {
+  const { id } = req.params;
+  const user = await getUserById(Number(id));
 
-    if (!user) return res.status(404).json({ error: "User not found" });
+  if (!user) throw new AppError("User not found", 404);
 
-    return res.status(200).json({ user, message: "Ok" });
-  } catch (error) {
-    console.error("Get users error:", error);
-    return res.status(500).json({ message: "Internal Server Error" });
-  }
+  return res.status(200).json({ user, message: "Ok" });
 };
 
 const createUserController = (req, res) => {
@@ -104,10 +100,10 @@ const deleteUserController = (req, res) => {
 
     const isUserDeleted = deleteUser(id);
 
-    if (!isUserDeleted) 
+    if (!isUserDeleted)
       return res.status(404).json({
         error: "User not found",
-      })
+      });
 
     return res.status(200).json({
       message: "User deleted successfully",
