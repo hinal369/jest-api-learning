@@ -8,7 +8,7 @@ describe("User error", () => {
     expect(response.status).toBe(404);
     expect(response.body).toEqual({
       message: "User not found",
-      success: false,
+      success: false
     });
   })
 })

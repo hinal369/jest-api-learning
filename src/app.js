@@ -1,5 +1,6 @@
 const express = require("express");
 const router = require("./routes/user.routes");
+const { errorHandler } = require("./middlewares/error.middleware");
 
 const app = express();
 

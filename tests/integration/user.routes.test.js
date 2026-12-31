@@ -49,7 +49,7 @@ describe("/users", () => {
     const response = await request(app).get("/users/3");
 
     expect(response.status).toBe(404);
-    expect(response.body.error).toBe("User not found");
+    expect(response.body.message).toBe("User not found");
   });
 
   // Create User
@@ -374,7 +374,7 @@ describe("/users", () => {
     const getResponse = await request(app).get("/users/1");
 
     expect(getResponse.status).toBe(404);
-    expect(getResponse.body.error).toBe("User not found");
+    expect(getResponse.body.message).toBe("User not found");
   });
 
   test("Should return 404 when deleting a non-existing user", async () => {
