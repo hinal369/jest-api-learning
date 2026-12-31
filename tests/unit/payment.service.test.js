@@ -68,9 +68,9 @@ describe("Payment", () => {
   });
 
   test("Should throw error when payment amount is zero", async () => {
-    const promise = createPayment(0);
-
     jest.spyOn(axios, "post");
+
+    const promise = createPayment(0);
 
     await expect(promise).rejects.toThrow("Invalid payment amount");
 
