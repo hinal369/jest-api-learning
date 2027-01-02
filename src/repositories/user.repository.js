@@ -1,90 +1,114 @@
+const pool = require("../config/db");
+
 let users = [
   { id: 1, name: "John", email: "john@gmail.com" },
   { id: 2, name: "David", email: "david@gmail.com" },
 ];
 
 // Get all users
-const findAll = () => {
-  return users;
+const findAll = async () => {
+  const query = "SELECT * FROM users ORDER BY id ASC";
+
+  const result = await pool.query(query);
+
+  return result.rows;
 };
 
 // Find user by ID
-const findById = (id) => {
-  return users.find((user) => user.id === Number(id));
+const findById = async (id) => {
+  const query = "SELECT * FROM users WHERE id = $1";
+
+  const result = await pool.query(query, [id]);
+
+  return result.rows[0] || null;
 };
 
 // Find user by name
-const findByName = (name) => {
-  return users.find((user) => user.name.toLowerCase() === name.toLowerCase());
+const findByName = async (name) => {
+  const query = `SELECT * FROM users WHERE LOWER(name) = LOWER($1);`;
+
+  const result = await pool.query(query, [name]);
+
+  return result.rows[0] || null;
 };
 
 // Find user by email
-const findByEmail = (id, email) => {
-  const user = users.find(
-    (existingUser) =>
-      existingUser.email === email.trim() && existingUser.id !== Number(id),
-  );
+const findByEmail = async (id, email) => {
+  const query = `SELECT * FROM users WHERE email =  $1 and id != $2`;
 
-  return user
+  const result = await pool.query(query, [email, id]);
+
+  return result.rows[0] || null;
 };
 
 // Create user
-const create = (userData) => {
-  const newId =
-    users.length > 0 ? Math.max(...users.map((user) => user.id)) + 1 : 1;
+const create = async (userData) => {
+  const { name, email, age } = userData;
 
-  const newUser = {
-    id: newId,
-    ...userData,
-  };
+  const query = `
+    INSERT INTO users (name, email, age)
+    VALUES ($1, $2, $3)
+    RETURNING *;
+  `;
 
-  users.push(newUser);
+  const result = await pool.query(query, [name, email, age]);
 
-  return newUser;
+  return result.rows[0];
 };
 
 // Update user
-const update = (id, updatedData) => {
-  const user = findById(id);
+const update = async (id, updatedData) => {
+  const { name, email, age } = updatedData;
 
-  if (!user) return null;
+  const query = `UPDATE users
+    SET name = $1, email = $2, age = $3
+    WHERE id = $4
+    RETURNING *`;
 
-  Object.assign(user, updatedData);
+  const result = await pool.query(query, [name, email, age, id]);
 
-  return user;
+  return result.rows[0] || null;
 };
 
 // Update partial
-const updatePartial = (id, userData) => {
-  const user = findById(id);
-  
-  if (!user) return null;
-  
-  const { name, email } = userData;
+const updatePartial = async (id, userData) => {
 
-  if (Object.hasOwn(userData, "name")) user.name = name.trim();
-  if (Object.hasOwn(userData, "email")) user.email = email.trim();
+  const parameter = [id];
+  const updates = [];
 
-  return user;
-}
+  const allowedFields = ["name", "email", "age"];
 
-// Delete user
-const deleteById = (id) => {
-  const userIndex = users.findIndex((user) => user.id === Number(id));
+  for (const field of allowedFields) {
+    if (Object.hasOwn(userData, field)) {
+      parameter.push(userData[field]);
+      updates.push(`${field} = $${parameter.length}`);
+    }
+  }
 
-  if (userIndex === -1) return false;
+  if (updates.length === 0) {
+    throw new Error("No fields provided for update");
+  }
 
-  users.splice(userIndex, 1);
 
-  return true;
+  const query = `
+    UPDATE users
+    SET ${updates.join(", ")}
+    WHERE id = $1
+    RETURNING *
+  `;
+
+  const result = await pool.query(query, parameter);
+
+  return result.rows[0] || null;
 };
 
-// Reset users for testing
-const resetUsers = () => {
-  users = [
-    { id: 1, name: "John", email: "john@gmail.com" },
-    { id: 2, name: "David", email: "david@gmail.com" },
-  ];
+// Delete user
+const deleteById = async (id) => {
+  const query = `DELETE FROM users WHERE id = $1 `;
+
+  const result = await pool.query(query, [id]);
+
+  return result.rowCount > 0;
 };
 
 module.exports = {
@@ -96,5 +120,4 @@ module.exports = {
   update,
   updatePartial,
   deleteById,
-  resetUsers,
 };

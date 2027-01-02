@@ -1,3 +1,4 @@
+const pool = require("../config/db");
 const {
   findAll,
   findById,
@@ -20,7 +21,7 @@ const getUserById = (id) => {
   return user;
 };
 
-const createUser = (name) => {
+const createUser = async (name) => {
   if (typeof name !== "string" || !name.trim())
     return {
       error: "Name must be a non-empty string",
@@ -43,15 +44,18 @@ const createUser = (name) => {
       statusCode: 409,
     };
 
-  const user = create({
-    name: trimmedName,
-  });
+  const query = `
+    INSERT INTO users (name, email, age)
+    VALUES ($1, $2, $3)
+    RETURNING *;
+  `;
+
+  const result = await pool.query(query, [name, email, age]);
 
   return {
-    user,
+    user: result.rows[0],
   };
 };
-
 const updateUser = (id, userData) => {
   const user = update(id, userData);
   return user;
